@@ -1,0 +1,4 @@
+/venv
+*.pyc
+/uploads
+*.DS_Store
