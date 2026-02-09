@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Topograph Maker — Turn Maps into 3D Prints</title>
+  <meta name="description" content="Upload a map image, define scale and region, then export a 3D-printable STL model."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/static/css/index.css"/>
+</head>
+<body>
+
+<!-- ─── HEADER ──────────────────────────────────────────────── -->
+<header id="app-header">
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M4 22L10 10L16 16L22 6L24 22H4Z" stroke="url(#g)" stroke-width="2.2" stroke-linejoin="round" fill="url(#g)" fill-opacity=".15"/><defs><linearGradient id="g" x1="4" y1="6" x2="24" y2="22"><stop stop-color="#00d4aa"/><stop offset="1" stop-color="#4f8ff7"/></linearGradient></defs></svg>
+    <h1>Topograph Maker</h1>
+  </div>
+  <span class="tagline">Map → 3D Print</span>
+</header>
+
+<!-- ─── MAIN LAYOUT ─────────────────────────────────────────── -->
+<main id="app-main">
+
+  <!-- LEFT: Canvas area -->
+  <section id="canvas-section" class="glass-card">
+    <!-- Upload overlay (shown initially) -->
+    <div id="upload-overlay">
+      <div class="upload-inner">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M20 16v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2"/></svg>
+        <p class="upload-title">Drop your map image here</p>
+        <p class="upload-sub">or click to browse — PNG, JPG, WebP</p>
+        <input type="file" id="file-input" accept="image/*" hidden/>
+        <button id="browse-btn" class="btn btn-primary">Choose File</button>
+      </div>
+    </div>
+    <!-- Canvas (hidden until upload) -->
+    <canvas id="map-canvas"></canvas>
+  </section>
+
+  <!-- RIGHT: Controls -->
+  <aside id="controls" class="glass-card">
+    <!-- Step indicators -->
+    <div id="step-bar">
+      <div class="step active" data-step="1"><span class="num">1</span><span class="label">Scale</span></div>
+      <div class="step" data-step="2"><span class="num">2</span><span class="label">Region</span></div>
+      <div class="step" data-step="3"><span class="num">3</span><span class="label">Generate</span></div>
+    </div>
+
+    <!-- STEP 1: Scale -->
+    <div id="panel-scale" class="panel">
+      <h2>Define Scale</h2>
+      <p class="hint" id="scale-hint">Draw a rectangle over the map's scale bar.</p>
+      <div id="scale-coords" class="coord-group hidden">
+        <div class="coord-row"><label>X1</label><input type="number" id="sx1"/><label>Y1</label><input type="number" id="sy1"/></div>
+        <div class="coord-row"><label>X2</label><input type="number" id="sx2"/><label>Y2</label><input type="number" id="sy2"/></div>
+      </div>
+      <div id="scale-distance-group" class="hidden">
+        <label class="field-label">Real-world distance this bar represents:</label>
+        <div class="inline-input">
+          <input type="number" id="scale-distance" min="0.01" step="any" placeholder="e.g. 1"/>
+          <select id="scale-unit"><option value="mm">mm</option><option value="cm">cm</option><option value="m">m</option><option value="km" selected>km</option><option value="mi">mi</option></select>
+        </div>
+        <button id="confirm-scale-btn" class="btn btn-accent">Confirm Scale</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Map region -->
+    <div id="panel-map" class="panel hidden">
+      <h2>Select Map Region</h2>
+      <p class="hint" id="map-hint">Draw a rectangle around the area you want to turn 3D.</p>
+      <div id="map-coords" class="coord-group hidden">
+        <div class="coord-row"><label>X1</label><input type="number" id="mx1"/><label>Y1</label><input type="number" id="my1"/></div>
+        <div class="coord-row"><label>X2</label><input type="number" id="mx2"/><label>Y2</label><input type="number" id="my2"/></div>
+      </div>
+      <button id="confirm-map-btn" class="btn btn-accent hidden">Confirm Region</button>
+    </div>
+
+    <!-- STEP 3: Generate -->
+    <div id="panel-generate" class="panel hidden">
+      <h2>Generate 3D Model</h2>
+      <div class="slider-group">
+        <label>Z Exaggeration: <strong id="z-val">2.0</strong>×</label>
+        <input type="range" id="z-slider" min="0.5" max="20" step="0.5" value="2"/>
+      </div>
+      <div class="slider-group">
+        <label>Resolution: <strong id="res-val">400</strong>px</label>
+        <input type="range" id="res-slider" min="50" max="800" step="50" value="400"/>
+      </div>
+      <div class="slider-group">
+        <label>Base thickness: <strong id="base-val">2.0</strong> mm</label>
+        <input type="range" id="base-slider" min="0.5" max="10" step="0.5" value="2"/>
+      </div>
+      <label class="checkbox-label"><input type="checkbox" id="invert-cb"/> Invert height (dark = high)</label>
+      <div class="btn-row">
+        <button id="preview-btn" class="btn btn-secondary">Preview 3D</button>
+        <button id="generate-btn" class="btn btn-primary">Download STL</button>
+      </div>
+      <div id="status-msg" class="hidden"></div>
+    </div>
+
+    <!-- Reset -->
+    <button id="reset-btn" class="btn btn-ghost hidden">↺ Start Over</button>
+  </aside>
+</main>
+
+<!-- ─── 3D PREVIEW ──────────────────────────────────────────── -->
+<section id="preview-section" class="glass-card hidden">
+  <h2>3D Preview</h2>
+  <canvas id="preview-canvas"></canvas>
+</section>
+
+<!-- ─── SCRIPTS ─────────────────────────────────────────────── -->
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.163.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.163.0/examples/jsm/"
+}}
+</script>
+<script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

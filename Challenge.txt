@@ -1,0 +1,10 @@
+Develop a Python-based web application that enables users to upload a PNG image (such as a map). The app should provide an interactive interface that allows users to define two key regions within the image: one representing the scale (for size reference) and another representing the map area itself. After these selections are made, the application should process the image data and generate a corresponding 3D model of the map. The final output should be saved in a 3MF format suitable for 3D printing, or alternatively exported as an STL file if that proves simpler to implement.
+
+The selection on the image can be done via a mouse click and drag, or via a text input field for the coordinates of the selection (or touch if on a touch device).
+So 4 points create a rectangle, and then that rectangle gets used to create a scale.
+
+Once scale is established, the user can then select the map area. 
+
+Once both are selected, the app should process the image data and generate a corresponding 3D model of the map. The final output should be saved in a 3MF format suitable for 3D printing, or alternatively exported as an STL file if that proves simpler to implement.
+
+We want to be able to exaggerate the Z axis before 3d model generation. If we can live view it that would be amazing but not needed for now.
